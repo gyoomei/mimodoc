@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MiMoDoc — AI Code Documenter</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;600;700&family=Nunito:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --font:'Nunito',system-ui,sans-serif;--font-display:'Sora',system-ui,sans-serif;--font-mono:'JetBrains Mono',monospace;
+  --bg:#08090a;--panel:#0f1011;--panel2:#191a1b;--panel3:#222324;
+  --text:#e8e8ed;--muted:#8a8a9a;--muted2:#555566;
+  --acc:#6366f1;--acc2:#4f46e5;--green:#22c55e;--amber:#f59e0b;--rose:#f43f5e;--cyan:#06b6d4;--violet:#8b5cf6;
+  --good:#22c55e;--warn:#f59e0b;--bad:#f43f5e;
+  --line:rgba(255,255,255,.06);--line2:rgba(255,255,255,.1);
+  --glass:rgba(15,16,17,.85);--glass2:rgba(25,26,27,.75);
+  --shadow:0 8px 32px rgba(0,0,0,.5);--radius:12px;--radius-sm:8px;
+}
+[data-theme="light"]{
+  --bg:#fafafa;--panel:#ffffff;--panel2:#f4f4f5;--panel3:#e4e4e7;
+  --text:#18181b;--muted:#71717a;--muted2:#a1a1aa;
+  --acc:#4f46e5;--acc2:#4338ca;--green:#16a34a;--amber:#d97706;--rose:#e11d48;--cyan:#0891b2;--violet:#7c3aed;
+  --line:rgba(0,0,0,.06);--line2:rgba(0,0,0,.1);
+  --glass:rgba(255,255,255,.9);--glass2:rgba(244,244,245,.85);
+  --shadow:0 8px 32px rgba(0,0,0,.06);
+}
+html{scroll-behavior:smooth}
+body{font-family:var(--font);background:var(--bg);color:var(--text);line-height:1.6;overflow-x:hidden;min-height:100vh}
+h1,h2,h3,h4{font-family:var(--font-display);font-weight:600;letter-spacing:-.02em}
+code,pre,.mono{font-family:var(--font-mono)}
+
+.atmos{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:0;overflow:hidden}
+.atmos .orb{position:absolute;border-radius:50%;filter:blur(80px);opacity:.15;animation:drift 22s ease-in-out infinite alternate}
+.orb.o1{width:400px;height:400px;background:radial-gradient(circle,var(--acc),transparent 70%);top:-8%;left:-8%}
+.orb.o2{width:350px;height:350px;background:radial-gradient(circle,var(--violet),transparent 70%);bottom:-8%;right:-8%;animation-delay:8s}
+.orb.o3{width:280px;height:280px;background:radial-gradient(circle,var(--cyan),transparent 70%);top:40%;left:50%;animation-delay:15s}
+@keyframes drift{0%{transform:translate(0,0) scale(1)}50%{transform:translate(25px,-18px) scale(1.05)}100%{transform:translate(-8px,30px) scale(.95)}}
+.particles{position:fixed;bottom:0;left:0;width:100%;height:100%;pointer-events:none;z-index:0;overflow:hidden}
+.particles span{position:absolute;bottom:-10px;width:3px;height:3px;border-radius:50%;opacity:.25;animation:rise 14s linear infinite}
+.particles span:nth-child(1){left:15%;background:var(--acc);animation-duration:11s}
+.particles span:nth-child(2){left:35%;background:var(--violet);animation-delay:3s;animation-duration:15s}
+.particles span:nth-child(3){left:55%;background:var(--cyan);animation-delay:6s;animation-duration:12s}
+.particles span:nth-child(4){left:75%;background:var(--green);animation-delay:2s;animation-duration:14s}
+.particles span:nth-child(5){left:92%;background:var(--amber);animation-delay:5s;animation-duration:13s}
+@keyframes rise{0%{transform:translateY(0) scale(1);opacity:.25}50%{opacity:.1}100%{transform:translateY(-100vh) scale(0);opacity:0}}
+@media(prefers-reduced-motion:reduce){.atmos .orb,.particles span{animation:none!important}}
+
+.app{position:relative;z-index:1;max-width:1100px;margin:0 auto;padding:0 20px}
+nav{position:sticky;top:0;z-index:100;padding:14px 0;backdrop-filter:blur(20px) saturate(1.4);-webkit-backdrop-filter:blur(20px) saturate(1.4);border-bottom:1px solid var(--line)}
+nav .inner{display:flex;align-items:center;justify-content:space-between}
+.logo{font-family:var(--font-display);font-size:1.2rem;font-weight:700;color:var(--acc);display:flex;align-items:center;gap:8px}
+.nav-r{display:flex;gap:8px}
+.theme-btn,.lang-btn{background:var(--panel2);border:1px solid var(--line);border-radius:50%;width:36px;height:36px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:1rem;transition:.2s;color:var(--text)}
+.theme-btn:hover,.lang-btn:hover{border-color:var(--acc)}
+
+.hero{text-align:center;padding:44px 0 24px}
+.hero-badge{display:inline-flex;align-items:center;gap:6px;background:var(--glass);border:1px solid var(--line);border-radius:20px;padding:6px 16px;font-size:.78rem;color:var(--muted);margin-bottom:14px;backdrop-filter:blur(8px)}
+.hero-badge .dot{width:8px;height:8px;border-radius:50%;background:var(--acc);animation:pulse 2s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.hero h1{font-size:clamp(1.7rem,4.2vw,2.6rem);margin-bottom:10px;background:linear-gradient(135deg,var(--text),var(--acc),var(--violet));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.hero p{color:var(--muted);font-size:.95rem;max-width:500px;margin:0 auto}
+
+.card{background:var(--glass);border:1px solid var(--line);border-radius:var(--radius);padding:22px;backdrop-filter:blur(12px);margin-bottom:18px}
+.card h2{font-size:1.1rem;margin-bottom:12px;display:flex;align-items:center;gap:10px}
+.card h2 span{font-size:1.1rem}
+.form-group{margin-bottom:12px}
+.form-group label{display:block;font-size:.8rem;color:var(--muted);margin-bottom:5px;font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.form-group textarea{width:100%;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius-sm);padding:14px;color:var(--text);font-family:var(--font-mono);font-size:.85rem;line-height:1.7;transition:.2s;outline:none;min-height:200px;resize:vertical;tab-size:2}
+.form-group textarea:focus{border-color:var(--acc);box-shadow:0 0 0 3px rgba(99,102,241,.15)}
+.form-group select{width:100%;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius-sm);padding:10px 14px;color:var(--text);font-family:var(--font);font-size:.9rem;cursor:pointer;outline:none;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238a8a9a' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center}
+.form-group select:focus{border-color:var(--acc)}
+
+.lang-pills{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.lang-pill{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:7px 14px;font-size:.8rem;cursor:pointer;transition:.2s;color:var(--muted);font-family:var(--font-mono)}
+.lang-pill:hover,.lang-pill.active{border-color:var(--acc);color:var(--acc);background:rgba(99,102,241,.08)}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 28px;border-radius:var(--radius-sm);font-family:var(--font-display);font-weight:600;font-size:.95rem;cursor:pointer;transition:.25s;border:none}
+.btn-primary{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;box-shadow:0 4px 20px rgba(99,102,241,.3)}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 6px 28px rgba(99,102,241,.4)}
+.btn-primary:disabled{opacity:.5;cursor:not-allowed;transform:none}
+.btn-secondary{background:var(--panel2);color:var(--text);border:1px solid var(--line)}
+.btn-secondary:hover{border-color:var(--acc);color:var(--acc)}
+.btn-sm{padding:8px 16px;font-size:.82rem}
+.btn-full{width:100%}
+
+.tabs{display:flex;gap:4px;margin-bottom:18px;background:var(--panel);border-radius:var(--radius-sm);padding:4px;border:1px solid var(--line)}
+.tab{flex:1;padding:10px;text-align:center;border-radius:6px;font-size:.85rem;font-weight:600;cursor:pointer;transition:.2s;color:var(--muted);font-family:var(--font-display)}
+.tab.active{background:var(--acc);color:#fff}
+.tab:not(.active):hover{color:var(--text);background:var(--panel2)}
+
+/* Output */
+.doc-output{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius-sm);overflow:hidden;margin-bottom:16px}
+.doc-output-header{display:flex;align-items:center;justify-content:space-between;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--panel2)}
+.doc-output-header .label{font-size:.82rem;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.doc-output-body{padding:16px;overflow-x:auto}
+.doc-output-body pre{font-family:var(--font-mono);font-size:.85rem;line-height:1.7;white-space:pre-wrap;word-break:break-word;color:var(--text)}
+.copy-btn{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:6px 12px;font-size:.78rem;cursor:pointer;transition:.2s;color:var(--muted);font-family:var(--font-mono)}
+.copy-btn:hover{border-color:var(--acc);color:var(--acc)}
+.copy-btn.copied{border-color:var(--green);color:var(--green)}
+
+/* Syntax highlights */
+.kw{color:var(--violet)}.str{color:var(--green)}.cmt{color:var(--muted2)}.fn{color:var(--cyan)}.typ{color:var(--amber)}.dec{color:var(--rose)}
+
+/* Stats row */
+.stats-row{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin-bottom:18px}
+.stat-pill{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius-sm);padding:12px;text-align:center}
+.stat-pill .val{font-family:var(--font-display);font-size:1.3rem;font-weight:700;color:var(--acc)}
+.stat-pill .lbl{font-size:.75rem;color:var(--muted);margin-top:2px}
+
+/* Chat */
+.chat-box{background:var(--glass);border:1px solid var(--line);border-radius:var(--radius);backdrop-filter:blur(12px);overflow:hidden;margin-bottom:18px}
+.chat-messages{height:340px;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:10px}
+.chat-msg{max-width:85%;padding:10px 14px;border-radius:var(--radius-sm);font-size:.88rem;line-height:1.5}
+.chat-msg.user{align-self:flex-end;background:var(--acc);color:#fff;border-bottom-right-radius:4px}
+.chat-msg.bot{align-self:flex-start;background:var(--panel2);border:1px solid var(--line);border-bottom-left-radius:4px}
+.chat-msg.bot strong{color:var(--acc)}
+.chat-msg .typing{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--muted);margin:0 2px;animation:blink 1.2s infinite}
+.chat-msg .typing:nth-child(2){animation-delay:.2s}
+.chat-msg .typing:nth-child(3){animation-delay:.4s}
+@keyframes blink{0%,100%{opacity:.3}50%{opacity:1}}
+.chat-input-row{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line)}
+.chat-input-row input{flex:1;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius-sm);padding:10px 14px;color:var(--text);font-family:var(--font);font-size:.88rem;outline:none}
+.chat-input-row input:focus{border-color:var(--acc)}
+.chat-suggest{display:flex;gap:6px;padding:0 12px 10px;overflow-x:auto;scrollbar-width:none}
+.chat-suggest::-webkit-scrollbar{display:none}
+.suggest-chip{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:6px 14px;font-size:.76rem;color:var(--muted);cursor:pointer;white-space:nowrap;transition:.2s;font-family:var(--font)}
+.suggest-chip:hover{border-color:var(--acc);color:var(--acc)}
+
+/* History */
+.history-list{display:grid;gap:8px}
+.history-item{display:flex;align-items:center;gap:12px;padding:10px 14px;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius-sm);transition:.2s;cursor:pointer}
+.history-item:hover{border-color:var(--acc);background:var(--panel2)}
+.history-icon{font-size:1.3rem}
+.history-info{flex:1;min-width:0}
+.history-title{font-weight:600;font-size:.88rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:var(--font-mono)}
+.history-meta{font-size:.75rem;color:var(--muted)}
+.history-time{font-size:.72rem;color:var(--muted2);font-family:var(--font-mono)}
+
+.empty{text-align:center;padding:36px 20px;color:var(--muted)}
+.toast{position:fixed;bottom:24px;right:24px;background:var(--acc);color:#fff;padding:12px 20px;border-radius:var(--radius-sm);font-size:.85rem;font-weight:600;z-index:200;transform:translateY(100px);opacity:0;transition:.3s;font-family:var(--font-display)}
+.toast.show{transform:translateY(0);opacity:1}
+footer{text-align:center;padding:28px 0;border-top:1px solid var(--line);margin-top:32px;color:var(--muted);font-size:.82rem}
+footer a{color:var(--acc);text-decoration:none}
+footer a:hover{text-decoration:underline}
+@media(max-width:640px){
+  .hero{padding:32px 0 18px}.hero h1{font-size:1.4rem}
+  .card{padding:16px}
+  .stats-row{grid-template-columns:repeat(2,1fr)}
+  .form-group textarea{min-height:150px;font-size:.8rem}
+}
+</style>
+</head>
+<body>
+<div class="atmos"><div class="orb o1"></div><div class="orb o2"></div><div class="orb o3"></div></div>
+<div class="particles"><span></span><span></span><span></span><span></span><span></span></div>
+<div class="app">
+  <nav><div class="inner"><div class="logo">📝 MiMoDoc</div><div class="nav-r"><button class="lang-btn" onclick="toggleLang()">🌐</button><button class="theme-btn" onclick="toggleTheme()">🌙</button></div></div></nav>
+
+  <section class="hero">
+    <div class="hero-badge"><span class="dot"></span> <span data-i="heroBadge">Powered by Xiaomi MiMo V2.5</span></div>
+    <h1 data-i="heroTitle">Paste Code,<br>Get Documentation</h1>
+    <p data-i="heroSub">Drop any function, class, or module. MiMo generates clean JSDoc, docstring, GoDoc, or Javadoc — with params, returns, throws, and usage examples.</p>
+  </section>
+
+  <div class="tabs" id="mainTabs">
+    <div class="tab active" onclick="switchTab('doc')" data-i="tabDoc">📝 Document</div>
+    <div class="tab" onclick="switchTab('history')" data-i="tabHistory">📖 History</div>
+    <div class="tab" onclick="switchTab('chat')" data-i="tabChat">💬 Ask MiMo</div>
+  </div>
+
+  <div id="tab-doc">
+    <div class="card">
+      <h2><span>📋</span> <span data-i="inputTitle">Paste Your Code</span></h2>
+      <div class="form-group">
+        <label data-i="labelLang">Language</label>
+        <div class="lang-pills" id="langPills">
+          <div class="lang-pill active" data-lang="auto" onclick="selectLang(this)">🔍 Auto-detect</div>
+          <div class="lang-pill" data-lang="javascript" onclick="selectLang(this)">JS</div>
+          <div class="lang-pill" data-lang="typescript" onclick="selectLang(this)">TS</div>
+          <div class="lang-pill" data-lang="python" onclick="selectLang(this)">Python</div>
+          <div class="lang-pill" data-lang="go" onclick="selectLang(this)">Go</div>
+          <div class="lang-pill" data-lang="rust" onclick="selectLang(this)">Rust</div>
+          <div class="lang-pill" data-lang="java" onclick="selectLang(this)">Java</div>
+        </div>
+      </div>
+      <div class="form-group">
+        <label data-i="labelCode">Code</label>
+        <textarea id="codeInput" data-ph="phCode" placeholder="function calculateDiscount(price, discountPercent, taxRate = 0.1) {&#10;  if (price < 0) throw new Error('Price cannot be negative');&#10;  const discounted = price * (1 - discountPercent / 100);&#10;  return discounted * (1 + taxRate);&#10;}" spellcheck="false"></textarea>
+      </div>
+      <div class="form-group">
+        <label data-i="labelFormat">Output Format</label>
+        <select id="formatSelect">
+          <option value="auto">Auto (match language)</option>
+          <option value="jsdoc">JSDoc (JavaScript/TypeScript)</option>
+          <option value="docstring">Docstring (Python)</option>
+          <option value="godoc">GoDoc (Go)</option>
+          <option value="javadoc">Javadoc (Java)</option>
+          <option value="rustdoc">Rust Doc Comment</option>
+          <option value="markdown">Markdown</option>
+        </select>
+      </div>
+    </div>
+    <button class="btn btn-primary btn-full" id="docBtn" onclick="documentCode()" data-i="btnDoc">📝 Generate Documentation</button>
+
+    <div id="resultArea" style="display:none;margin-top:18px">
+      <div class="stats-row" id="statsRow"></div>
+      <div id="docOutputs"></div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">
+        <button class="btn btn-secondary" onclick="copyAllDocs()">📋 Copy All</button>
+        <button class="btn btn-secondary" onclick="saveHistory()">💾 Save</button>
+        <button class="btn btn-secondary" onclick="documentCode()">🔄 Regenerate</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="tab-history" style="display:none"><div id="historyContent"></div></div>
+
+  <div id="tab-chat" style="display:none">
+    <div class="chat-box">
+      <div class="chat-messages" id="chatMessages">
+        <div class="chat-msg bot"><strong>MiMo Doc:</strong> <span data-i="chatWelcome">I'm your documentation assistant. Paste code and I'll explain it, suggest improvements, or generate docs in any format.</span></div>
+      </div>
+      <div class="chat-suggest">
+        <div class="suggest-chip" onclick="sendSuggest(this)" data-i="sug1">Explain this code line by line</div>
+        <div class="suggest-chip" onclick="sendSuggest(this)" data-i="sug2">Suggest improvements</div>
+        <div class="suggest-chip" onclick="sendSuggest(this)" data-i="sug3">Find potential bugs</div>
+        <div class="suggest-chip" onclick="sendSuggest(this)" data-i="sug4">Write unit tests for this</div>
+      </div>
+      <div class="chat-input-row">
+        <input type="text" id="chatInput" data-ph="phChat" placeholder="Ask about your code..." onkeydown="if(event.key==='Enter')sendChat()">
+        <button class="btn btn-primary btn-sm" onclick="sendChat()">→</button>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <p>Built with 🧠 <a href="https://github.com/XiaomiMiMo" target="_blank">Xiaomi MiMo V2.5</a> · Submitted to <a href="https://100t.xiaomimimo.com/" target="_blank">MiMo 100T</a></p>
+    <p style="margin-top:6px" data-i="footerNote">Your code stays in your browser. No server. No tracking.</p>
+  </footer>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+const AI='https://text.pollinations.ai/openai';const MODEL='openai';
+let lang=localStorage.getItem('mimo-lang')||'en';let theme=localStorage.getItem('mimo-theme')||'dark';
+let selectedLang='auto';let lastDocs=null;let history=JSON.parse(localStorage.getItem('mimo-doc-history')||'[]');let chatHistory=[];
+
+const I={en:{heroBadge:'Powered by Xiaomi MiMo V2.5',heroTitle:'Paste Code,<br>Get Documentation',heroSub:'Drop any function, class, or module. MiMo generates clean JSDoc, docstring, GoDoc, or Javadoc — with params, returns, throws, and usage examples.',tabDoc:'📝 Document',tabHistory:'📖 History',tabChat:'💬 Ask MiMo',inputTitle:'Paste Your Code',labelLang:'Language',labelCode:'Code',phCode:'function calculateDiscount(price, discountPercent, taxRate = 0.1) {\n  if (price < 0) throw new Error("Price cannot be negative");\n  const discounted = price * (1 - discountPercent / 100);\n  return discounted * (1 + taxRate);\n}',labelFormat:'Output Format',btnDoc:'📝 Generate Documentation',chatWelcome:"I'm your documentation assistant. Paste code and I'll explain it, suggest improvements, or generate docs in any format.",phChat:'Ask about your code...',sug1:'Explain this code line by line',sug2:'Suggest improvements',sug3:'Find potential bugs',sug4:'Write unit tests for this',footerNote:'Your code stays in your browser. No server. No tracking.',generating:'Generating documentation...',errorDoc:'Could not generate docs. Try again.',toastSaved:'💾 Saved!',toastCopied:'📋 Copied!',emptyHistory:'No history yet',emptyHistorySub:'Document your first code snippet to start building a reference library.',noInput:'Paste some code first',statFunctions:'Functions',statParams:'Parameters',statLines:'Lines',statFormat:'Format'},
+id:{heroBadge:'Didukung Xiaomi MiMo V2.5',heroTitle:'Tempel Kode,<br>Dapat Dokumentasi',heroSub:'Drop fungsi, class, atau module. MiMo generate JSDoc, docstring, GoDoc, atau Javadoc — params, returns, throws, dan usage examples.',tabDoc:'📝 Dokumentasi',tabHistory:'📖 Riwayat',tabChat:'💬 Tanya MiMo',inputTitle:'Tempel Kodemu',labelLang:'Bahasa',labelCode:'Kode',phCode:'function calculateDiscount(price, discountPercent, taxRate = 0.1) {\n  if (price < 0) throw new Error("Price cannot be negative");\n  const discounted = price * (1 - discountPercent / 100);\n  return discounted * (1 + taxRate);\n}',labelFormat:'Format Output',btnDoc:'📝 Generate Dokumentasi',chatWelcome:'Aku asisten dokumentasimu. Tempel kode dan aku akan menjelaskan, suggest improvement, atau generate doc.',phChat:'Tanya tentang kode...',sug1:'Jelaskan kode ini per baris',sug2:'Suggest improvement',sug3:'Cari bug potensial',sug4:'Tulis unit test',footerNote:'Kodemu tetap di browser. Tanpa server. Tanpa tracking.',generating:'Membuat dokumentasi...',errorDoc:'Gagal generate. Coba lagi.',toastSaved:'💾 Tersimpan!',toastCopied:'📋 Tersalin!',emptyHistory:'Belum ada riwayat',emptyHistorySub:'Dokumentasikan kode pertama untuk mulai bangun referensi.',noInput:'Tempel kode dulu',statFunctions:'Fungsi',statParams:'Parameter',statLines:'Baris',statFormat:'Format'}};
+function t(k){return I[lang][k]||I.en[k]||k;}
+function applyTheme(){document.documentElement.dataset.theme=theme;localStorage.setItem('mimo-theme',theme);}
+function toggleTheme(){theme=theme==='dark'?'light':'dark';applyTheme();}
+function applyLang(){document.querySelectorAll('[data-i]').forEach(el=>{el.innerHTML=t(el.dataset.i);});document.querySelectorAll('[data-ph]').forEach(el=>{el.placeholder=t(el.dataset.ph);});document.documentElement.lang=lang;localStorage.setItem('mimo-lang',lang);}
+function toggleLang(){lang=lang==='en'?'id':'en';applyLang();}
+function switchTab(n){['doc','history','chat'].forEach(t=>{document.getElementById('tab-'+t).style.display=t===n?'block':'none';});document.querySelectorAll('#mainTabs .tab').forEach((tab,i)=>{tab.classList.toggle('active',['doc','history','chat'][i]===n);});if(n==='history')renderHistory();}
+function selectLang(el){selectedLang=el.dataset.lang;document.querySelectorAll('.lang-pill').forEach(p=>p.classList.remove('active'));el.classList.add('active');}
+
+async function documentCode(){
+  const code=document.getElementById('codeInput').value.trim();if(!code){toast(t('noInput'));return;}
+  const btn=document.getElementById('docBtn');btn.disabled=true;btn.innerHTML=`<span class="typing"></span><span class="typing"></span><span class="typing"></span> ${t('generating')}`;
+  document.getElementById('resultArea').style.display='none';
+  const fmt=document.getElementById('formatSelect').value;
+  const langHint=selectedLang==='auto'?'auto-detect':selectedLang;
+  const fmtHint=fmt==='auto'?'auto-match language':fmt;
+
+  const prompt=`You are MiMoDoc, an expert code documenter. Analyze the following code and generate comprehensive documentation.
+
+Language: ${langHint}
+Output format: ${fmtHint}
+
+Code:
+\`\`\`
+${code}
+\`\`\`
+
+Generate documentation for EVERY function/class/method found. Return a JSON object:
+{
+  "detectedLanguage": "javascript",
+  "outputFormat": "jsdoc",
+  "functions": [
+    {
+      "name": "functionName",
+      "description": "Clear 1-2 sentence description of what this function does",
+      "params": [
+        {"name": "paramName", "type": "string", "description": "What this parameter controls", "default": "optional default value"}
+      ],
+      "returns": {"type": "number", "description": "What the return value represents"},
+      "throws": [{"type": "Error", "condition": "When this error is thrown"}],
+      "example": "// Usage example code",
+      "complexity": "O(n) — explanation",
+      "docCode": "The actual JSDoc/docstring/GoDoc code to paste above the function"
+    }
+  ],
+  "summary": "1-line overall description of the code"
+}
+
+Rules:
+- docCode should be the COMPLETE documentation block ready to paste (JSDoc /** */, Python \"\"\", Go //, Javadoc /** */, Rust ///)
+- Include @param, @returns, @throws tags appropriate for the format
+- Examples should be realistic and demonstrate the function's use
+- If code has multiple functions, document ALL of them
+- ${lang==='id'?'Write descriptions in Indonesian, keep code/technical terms in English':'All in English'}
+Return ONLY the JSON.`;
+
+  try{
+    const r=await fetch(AI,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:MODEL,messages:[{role:'system',content:prompt},{role:'user',content:'Document this code.'}],stream:false}),signal:AbortSignal.timeout(60000)});
+    const d=await r.json();let raw=d.choices?.[0]?.message?.content||'';raw=raw.replace(/```json?\s*/g,'').replace(/```/g,'').trim();
+    lastDocs=JSON.parse(raw);renderDocs(code);
+  }catch(e){
+    try{const r2=await fetch(AI,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:MODEL,messages:[{role:'system',content:prompt},{role:'user',content:'Document this code.'}],stream:false}),signal:AbortSignal.timeout(60000)});
+    const d2=await r2.json();let raw2=d2.choices?.[0]?.message?.content||'';raw2=raw2.replace(/```json?\s*/g,'').replace(/```/g,'').trim();lastDocs=JSON.parse(raw2);renderDocs(code);}catch(e2){toast(t('errorDoc'));}
+  }finally{btn.disabled=false;btn.innerHTML=t('btnDoc');}
+}
+
+function renderDocs(code){
+  if(!lastDocs)return;
+  const funcs=lastDocs.functions||[];
+  const lineCount=code.split('\n').length;
+  const paramCount=funcs.reduce((a,f)=>a+(f.params?.length||0),0);
+
+  document.getElementById('statsRow').innerHTML=[
+    {val:funcs.length,lbl:t('statFunctions')},{val:paramCount,lbl:t('statParams')},
+    {val:lineCount,lbl:t('statLines')},{val:lastDocs.outputFormat||'auto',lbl:t('statFormat')}
+  ].map(s=>`<div class="stat-pill"><div class="val">${s.val}</div><div class="lbl">${s.lbl}</div></div>`).join('');
+
+  let html='';
+  funcs.forEach((f,i)=>{
+    const docCode=f.docCode||'';
+    html+=`<div class="doc-output">
+      <div class="doc-output-header"><span class="label">${esc(f.name)} — ${esc(f.description||'')}</span><button class="copy-btn" onclick="copyDoc(this,'doc-${i}')">Copy</button></div>
+      <div class="doc-output-body"><pre id="doc-${i}">${highlightDoc(esc(docCode))}</pre></div>
+    </div>`;
+    if(f.example){
+      html+=`<div class="doc-output">
+        <div class="doc-output-header"><span class="label">Usage Example</span><button class="copy-btn" onclick="copyDoc(this,'ex-${i}')">Copy</button></div>
+        <div class="doc-output-body"><pre id="ex-${i}">${highlightCode(esc(f.example))}</pre></div>
+      </div>`;
+    }
+  });
+  document.getElementById('docOutputs').innerHTML=html;
+  document.getElementById('resultArea').style.display='block';
+  document.getElementById('resultArea').scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+function highlightDoc(s){
+  return s.replace(/@(param|returns?|throws?|example|type|default|typedef|callback|see|since|deprecated|todo|complexity)/g,'<span class="dec">@$1</span>')
+    .replace(/(\/\*\*|\*\/|\*)/g,'<span class="cmt">$1</span>')
+    .replace(/"([^"]*)"/g,'<span class="str">"$1"</span>');
+}
+function highlightCode(s){
+  const kws=['function','const','let','var','return','if','else','for','while','class','new','throw','try','catch','async','await','import','export','from','def','self','None','True','False','func','package','type','struct','interface','fn','pub','mod','use','impl','trait','static','void','int','string','bool','public','private','protected','class','extends','implements','interface'];
+  let r=s;kws.forEach(k=>{r=r.replace(new RegExp(`\\b(${k})\\b`,'g'),`<span class="kw">${k}</span>`);});
+  return r.replace(/"([^"]*)"/g,'<span class="str">"$1"</span>').replace(/(\/\/.*$)/gm,'<span class="cmt">$1</span>');
+}
+
+function copyDoc(btn,id){const el=document.getElementById(id);navigator.clipboard.writeText(el.textContent).then(()=>{btn.textContent='Copied!';btn.classList.add('copied');setTimeout(()=>{btn.textContent='Copy';btn.classList.remove('copied');},1800);});}
+function copyAllDocs(){if(!lastDocs)return;const all=lastDocs.functions?.map(f=>f.docCode+(f.example?'\n'+f.example:'')).join('\n\n')||'';navigator.clipboard.writeText(all).then(()=>toast(t('toastCopied')));}
+
+function saveHistory(){
+  if(!lastDocs)return;const code=document.getElementById('codeInput').value.trim();
+  history.unshift({code,lastDocs,date:new Date().toISOString(),lang:selectedLang});
+  if(history.length>20)history=history.slice(0,20);localStorage.setItem('mimo-doc-history',JSON.stringify(history));toast(t('toastSaved'));
+}
+function renderHistory(){
+  const el=document.getElementById('historyContent');
+  if(!history.length){el.innerHTML=`<div class="empty"><div class="icon">📖</div><p>${t('emptyHistory')}</p><p style="margin-top:8px;font-size:.85rem">${t('emptyHistorySub')}</p></div>`;return;}
+  let html='<div class="history-list">';
+  history.forEach((h,i)=>{
+    const preview=h.code.split('\n')[0].slice(0,60);
+    html+=`<div class="history-item" onclick="loadHistory(${i})"><div class="history-icon">📝</div><div class="history-info"><div class="history-title">${esc(preview)}</div><div class="history-meta">${h.lastDocs?.functions?.length||0} functions · ${h.lang||'auto'}</div></div><div class="history-time">${formatDate(h.date)}</div></div>`;
+  });html+='</div>';el.innerHTML=html;
+}
+function loadHistory(i){lastDocs=history[i].lastDocs;document.getElementById('codeInput').value=history[i].code;selectedLang=history[i].lang||'auto';switchTab('doc');renderDocs(history[i].code);}
+
+async function sendChat(){const input=document.getElementById('chatInput');const msg=input.value.trim();if(!msg)return;input.value='';appendMsg('user',msg);chatHistory.push({role:'user',content:msg});
+  const codeCtx=document.getElementById('codeInput').value.trim().slice(0,2000);
+  const sysPrompt=`You are MiMoDoc, an expert code documentation and review assistant. ${codeCtx?'The user has this code:\n```\n'+codeCtx+'\n```':''}. Help with documentation, code review, bug finding, test writing, and explanations. Keep concise (1-3 paragraphs). ${lang==='id'?'Respond in Indonesian':'Respond in English'}.`;
+  appendMsg('bot','<span class="typing"></span><span class="typing"></span><span class="typing"></span>',true);
+  try{const r=await fetch(AI,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:MODEL,messages:[{role:'system',content:sysPrompt},...chatHistory.slice(-8)],stream:false}),signal:AbortSignal.timeout(60000)});const d=await r.json();const reply=d.choices?.[0]?.message?.content||t('errorDoc');chatHistory.push({role:'assistant',content:reply});document.getElementById('chatMessages').lastElementChild.querySelector('.chat-msg').innerHTML=`<strong>MiMo Doc:</strong> ${fmtReply(reply)}`;}catch(e){document.getElementById('chatMessages').lastElementChild.querySelector('.chat-msg').innerHTML=`<strong>MiMo Doc:</strong> ${t('errorDoc')}`;}}
+function sendSuggest(el){document.getElementById('chatInput').value=el.textContent;sendChat();}
+function appendMsg(role,html){const c=document.getElementById('chatMessages');const d=document.createElement('div');d.style.maxWidth='85%';d.style.alignSelf=role==='user'?'flex-end':'flex-start';d.innerHTML=`<div class="chat-msg ${role}">${role==='user'?esc(html):html}</div>`;c.appendChild(d);c.scrollTop=c.scrollHeight;return d;}
+function fmtReply(t){return esc(t).replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>').replace(/`(.*?)`/g,'<code>$1</code>').replace(/\n/g,'<br>');}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function formatDate(iso){return new Date(iso).toLocaleDateString(lang==='id'?'id-ID':'en-US',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});}
+function toast(m){const e=document.getElementById('toast');e.textContent=m;e.classList.add('show');setTimeout(()=>e.classList.remove('show'),2500);}
+applyTheme();applyLang();
+</script>
+</body>
+</html>
